@@ -124,10 +124,10 @@ public class PlayerActivity extends AppCompatActivity {
     private void deplacer(int decalageMs) {
         int duree = videoView.getDuration();
         if (arrete || duree < 0) {
-            return; // Rien à déplacer
+            return;
         }
-        int position = videoView.getCurrentPosition() + decalageMs;
-        position = Math.max(0, Math.min(position, duree));
+        int position = OutilsLecteur.calculerPosition(
+                videoView.getCurrentPosition(), decalageMs, duree);
         videoView.seekTo(position);
     }
 

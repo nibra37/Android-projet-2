@@ -72,7 +72,7 @@ public class MediaRepository {
     /**
      * Android met "<unknown>" quand l'info est absente : on le remplace par null.
      */
-    private static String nettoyer(String valeur) {
+    static String nettoyer(String valeur) {
         if (valeur == null || valeur.equals(MediaStore.UNKNOWN_STRING)) {
             return null;
         }
