@@ -7,6 +7,8 @@ import android.net.Uri;
  */
 public class Media {
 
+
+
     /** Identifiant du média dans le MediaStore. */
     private final long id;
     /** Adresse (Uri) permettant d'ouvrir le média. */
@@ -46,4 +48,10 @@ public class Media {
         }
         return nom;
     }
+
+    public String getNom() { return nom; }
+
+    public String getAuteur() { return auteur; }
+
+    public String getTitre() { return titre; }
 }

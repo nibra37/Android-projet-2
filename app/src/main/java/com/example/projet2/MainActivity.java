@@ -19,6 +19,14 @@ import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
     /** Liste à l'écran. */
+
+    /** Numéros des onglets. */
+    private static final int ONGLET_RECENTS = 0;
+    private static final int ONGLET_VIDEOS = 1;
+    private static final int ONGLET_AUDIOS = 2;
+
+    /** Onglet actuellement affiché (Récents par défaut). */
+    private int ongletCourant = ONGLET_RECENTS;
     private RecyclerView recyclerView;
     /** Adaptateur de la liste. */
     private MediaAdapter adapter;
@@ -36,6 +44,7 @@ public class MainActivity extends AppCompatActivity {
         recyclerView = findViewById(R.id.recyclerView);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new MediaAdapter(this, new ArrayList<>(), media -> {
+            RecentsManager.ajouter(this, media);   // <-- nouvelle ligne
             Intent intent = new Intent(this, PlayerActivity.class);
             intent.setData(media.getUri());
             intent.putExtra(PlayerActivity.EXTRA_TITRE, media.getTexteAffiche());
@@ -50,8 +59,7 @@ public class MainActivity extends AppCompatActivity {
     }
     private final ActivityResultLauncher<String[]> demandeur =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
-                    resultat -> chargerLesMedias());
-
+                    resultat -> rafraichir());
     private void demanderPermissions() {
         if (Build.VERSION.SDK_INT >= 33) {
             demandeur.launch(new String[]{
@@ -62,21 +70,37 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void chargerLesMedias() {
-        // Temporaire : on affiche les vidéos tant que l'onglet Récents n'est pas fait (étape 5)
-        afficherVideos();
+    /**
+     * Réaffiche l'onglet courant (utile au retour du lecteur et après la permission).
+     */
+    private void rafraichir() {
+        if (ongletCourant == ONGLET_VIDEOS) {
+            afficherVideos();
+        } else if (ongletCourant == ONGLET_AUDIOS) {
+            afficherAudios();
+        } else {
+            afficherRecents();
+        }
     }
 
     private void afficherRecents() {
-        // Étape 5
-        adapter.setMedias(new ArrayList<>());
+        ongletCourant = ONGLET_RECENTS;
+        adapter.setMedias(RecentsManager.charger(this));
     }
 
     private void afficherVideos() {
+        ongletCourant = ONGLET_VIDEOS;
         adapter.setMedias(MediaRepository.chargerVideos(this));
     }
 
     private void afficherAudios() {
+        ongletCourant = ONGLET_AUDIOS;
         adapter.setMedias(MediaRepository.chargerAudios(this));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        rafraichir();
     }
 }
