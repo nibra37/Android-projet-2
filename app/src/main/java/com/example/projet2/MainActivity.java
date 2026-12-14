@@ -17,20 +17,37 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 
+/**
+ * Écran principal : trois onglets (Récents, Vidéo, Audio) qui affichent
+ * une liste de médias. Toucher un média l'ouvre dans le lecteur.
+ *
+ * @author Brandon-Lee Ouellet Daraiche
+ * @version 1.0
+ */
 public class MainActivity extends AppCompatActivity {
-    /** Liste à l'écran. */
 
-    /** Numéros des onglets. */
+    /** Numéro de l'onglet des médias récents. */
     private static final int ONGLET_RECENTS = 0;
+    /** Numéro de l'onglet des vidéos. */
     private static final int ONGLET_VIDEOS = 1;
+    /** Numéro de l'onglet des audios. */
     private static final int ONGLET_AUDIOS = 2;
 
     /** Onglet actuellement affiché (Récents par défaut). */
     private int ongletCourant = ONGLET_RECENTS;
-    private RecyclerView recyclerView;
-    /** Adaptateur de la liste. */
+    /** Adaptateur de la liste de médias. */
     private MediaAdapter adapter;
 
+    /** Demande les permissions de lecture des médias, puis rafraîchit la liste. */
+    private final ActivityResultLauncher<String[]> demandeur =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
+                    resultat -> rafraichir());
+
+    /**
+     * Prépare l'écran, la liste et les boutons d'onglets, puis demande les permissions.
+     *
+     * @param savedInstanceState état sauvegardé de l'activité (non utilisé)
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -41,10 +58,11 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-        recyclerView = findViewById(R.id.recyclerView);
+
+        RecyclerView recyclerView = findViewById(R.id.recyclerView);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new MediaAdapter(this, new ArrayList<>(), media -> {
-            RecentsManager.ajouter(this, media);   // <-- nouvelle ligne
+            RecentsManager.ajouter(this, media);
             Intent intent = new Intent(this, PlayerActivity.class);
             intent.setData(media.getUri());
             intent.putExtra(PlayerActivity.EXTRA_TITRE, media.getTexteAffiche());
@@ -55,11 +73,14 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_recent).setOnClickListener(v -> afficherRecents());
         findViewById(R.id.btn_video).setOnClickListener(v -> afficherVideos());
         findViewById(R.id.btn_audio).setOnClickListener(v -> afficherAudios());
+
         demanderPermissions();
     }
-    private final ActivityResultLauncher<String[]> demandeur =
-            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
-                    resultat -> rafraichir());
+
+    /**
+     * Demande la permission de lire les vidéos et les audios.
+     * Android 13 et plus utilise des permissions séparées.
+     */
     private void demanderPermissions() {
         if (Build.VERSION.SDK_INT >= 33) {
             demandeur.launch(new String[]{
@@ -83,21 +104,33 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Affiche les 10 derniers médias ouverts.
+     */
     private void afficherRecents() {
         ongletCourant = ONGLET_RECENTS;
         adapter.setMedias(RecentsManager.charger(this));
     }
 
+    /**
+     * Affiche les vidéos de l'appareil.
+     */
     private void afficherVideos() {
         ongletCourant = ONGLET_VIDEOS;
         adapter.setMedias(MediaRepository.chargerVideos(this));
     }
 
+    /**
+     * Affiche les audios de l'appareil.
+     */
     private void afficherAudios() {
         ongletCourant = ONGLET_AUDIOS;
         adapter.setMedias(MediaRepository.chargerAudios(this));
     }
 
+    /**
+     * Rafraîchit la liste quand l'utilisateur revient sur cet écran.
+     */
     @Override
     protected void onResume() {
         super.onResume();

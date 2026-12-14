@@ -12,18 +12,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Garde en mémoire (même après fermeture de l'app) les 10 derniers médias ouverts.
+ * Garde en mémoire (même après la fermeture de l'application)
+ * les 10 derniers médias ouverts.
+ * La liste est sauvegardée en JSON dans les SharedPreferences.
+ *
+ * @author Brandon-Lee Ouellet Daraiche
+ * @version 1.0
  */
 public class RecentsManager {
 
-    /** Nom du fichier de sauvegarde et clé de la liste. */
+    /** Nom du fichier de sauvegarde. */
     private static final String PREFS = "recents";
+    /** Clé sous laquelle la liste est sauvegardée. */
     private static final String CLE_LISTE = "liste";
     /** Nombre maximum de médias gardés. */
     private static final int MAX = 10;
 
     /**
-     * Ajoute un média en tête de liste (sans doublon, 10 maximum).
+     * Ajoute un média en tête de liste.
+     * S'il était déjà présent, il est remonté en première position (pas de doublon).
+     * Au-delà de 10 médias, les plus anciens sont retirés.
+     *
+     * @param context contexte utilisé pour accéder à la sauvegarde
+     * @param media   le média qui vient d'être ouvert
      */
     public static void ajouter(Context context, Media media) {
         List<Media> liste = charger(context);
@@ -45,6 +56,9 @@ public class RecentsManager {
 
     /**
      * Retourne les médias récents, du plus récent au plus ancien.
+     *
+     * @param context contexte utilisé pour accéder à la sauvegarde
+     * @return la liste des médias récents (vide si rien n'est sauvegardé)
      */
     public static List<Media> charger(Context context) {
         List<Media> liste = new ArrayList<>();
@@ -71,6 +85,9 @@ public class RecentsManager {
 
     /**
      * Écrit la liste dans les SharedPreferences, en format JSON.
+     *
+     * @param context contexte utilisé pour accéder à la sauvegarde
+     * @param liste   la liste de médias à sauvegarder
      */
     private static void sauvegarder(Context context, List<Media> liste) {
         JSONArray tableau = new JSONArray();

@@ -13,30 +13,25 @@ import android.widget.VideoView;
 import androidx.appcompat.app.AppCompatActivity;
 
 /**
- * Écran du lecteur : lit une vidéo ou un audio et offre les contrôles de base.
+ * Écran du lecteur : lit une vidéo ou un audio et offre les contrôles de base
+ * (lecture, pause, arrêt, sauts de 10 secondes), l'option de répétition
+ * (sauvegardée) et l'option d'écran qui reste allumé.
+ * Le média à lire est reçu par l'Uri de l'intent, ce qui permet aussi
+ * de l'ouvrir depuis une autre application.
+ *
+ * @author Brandon-Lee Ouellet Daraiche
+ * @version 1.0
  */
 public class PlayerActivity extends AppCompatActivity {
-
-
-    /** Nom du fichier de réglages et clé de l'option de répétition. */
-    private static final String PREFS = "reglages";
-    private static final String CLE_REPETER = "repeter";
-
-    /** Vrai si le média doit recommencer quand il se termine. */
-    private boolean repeter;
-    /** Vrai si l'écran doit rester allumé pendant la lecture. */
-    private boolean ecranAllume = false;
-    /** Lecteur interne du VideoView (sert à activer la répétition). */
-    private MediaPlayer lecteur;
-
-    /** Boutons d'options (leur texte change selon l'état). */
-    private Button btnRepeter;
-    private Button btnEcran;
 
     /** Clé pour transmettre le titre du média à cette activité. */
     public static final String EXTRA_TITRE = "titre";
     /** Durée d'un saut avant ou arrière, en millisecondes. */
     private static final int SAUT_MS = 10000;
+    /** Nom du fichier de réglages. */
+    private static final String PREFS = "reglages";
+    /** Clé de l'option de répétition dans les réglages. */
+    private static final String CLE_REPETER = "repeter";
 
     /** Composant qui lit la vidéo ou l'audio. */
     private VideoView videoView;
@@ -44,7 +39,22 @@ public class PlayerActivity extends AppCompatActivity {
     private Uri uriMedia;
     /** Vrai si la lecture a été arrêtée complètement. */
     private boolean arrete = false;
+    /** Vrai si le média doit recommencer quand il se termine. */
+    private boolean repeter;
+    /** Vrai si l'écran doit rester allumé pendant la lecture. */
+    private boolean ecranAllume = false;
+    /** Lecteur interne du VideoView (sert à activer la répétition). */
+    private MediaPlayer lecteur;
+    /** Bouton de l'option de répétition. */
+    private Button btnRepeter;
+    /** Bouton de l'option d'écran allumé. */
+    private Button btnEcran;
 
+    /**
+     * Prépare l'écran, branche les boutons et démarre la lecture.
+     *
+     * @param savedInstanceState état sauvegardé de l'activité (non utilisé)
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -53,6 +63,7 @@ public class PlayerActivity extends AppCompatActivity {
         videoView = findViewById(R.id.video_view);
         uriMedia = getIntent().getData();
 
+        // Titre : transmis par la liste, ou cherché si le média vient d'une autre application
         String nomMedia = getIntent().getStringExtra(EXTRA_TITRE);
         if (nomMedia == null) {
             nomMedia = trouverNom(uriMedia);
@@ -60,6 +71,7 @@ public class PlayerActivity extends AppCompatActivity {
         TextView titre = findViewById(R.id.texte_titre);
         titre.setText(nomMedia);
 
+        // Contrôles de lecture
         findViewById(R.id.btn_retour).setOnClickListener(v -> finish());
         findViewById(R.id.btn_play_pause).setOnClickListener(v -> basculerPause());
         findViewById(R.id.btn_stop).setOnClickListener(v -> arreter());
@@ -69,12 +81,13 @@ public class PlayerActivity extends AppCompatActivity {
         // Relire l'option de répétition sauvegardée
         repeter = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(CLE_REPETER, false);
 
-// Appliquer la répétition à chaque nouveau média préparé
+        // Appliquer la répétition à chaque nouveau média préparé
         videoView.setOnPreparedListener(mp -> {
             lecteur = mp;
             mp.setLooping(repeter);
         });
 
+        // Options
         btnRepeter = findViewById(R.id.btn_repeter);
         btnEcran = findViewById(R.id.btn_ecran);
         btnRepeter.setOnClickListener(v -> basculerRepetition());
@@ -82,6 +95,25 @@ public class PlayerActivity extends AppCompatActivity {
         afficherEtatBoutons();
 
         lancerLecture();
+    }
+
+    /**
+     * Cherche le nom d'un média venant d'une autre application.
+     * Si le nom est introuvable, la fin de l'adresse est utilisée.
+     *
+     * @param uri adresse du média
+     * @return le nom du média
+     */
+    private String trouverNom(Uri uri) {
+        try (Cursor curseur = getContentResolver().query(
+                uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (curseur != null && curseur.moveToFirst()) {
+                return curseur.getString(0);
+            }
+        } catch (Exception e) {
+            // Pas de nom disponible : on utilise la solution de rechange
+        }
+        return uri.getLastPathSegment();
     }
 
     /**
@@ -94,7 +126,7 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     /**
-     * Pause si le média joue, reprend sinon.
+     * Met en pause si le média joue, reprend sinon.
      * Si la lecture était arrêtée, elle recommence au début.
      */
     private void basculerPause() {
@@ -112,7 +144,7 @@ public class PlayerActivity extends AppCompatActivity {
      */
     private void arreter() {
         videoView.stopPlayback();
-        lecteur = null;   // <-- nouvelle ligne
+        lecteur = null; // Le lecteur interne est libéré par l'arrêt
         arrete = true;
     }
 
@@ -124,17 +156,11 @@ public class PlayerActivity extends AppCompatActivity {
     private void deplacer(int decalageMs) {
         int duree = videoView.getDuration();
         if (arrete || duree < 0) {
-            return;
+            return; // Rien à déplacer
         }
         int position = OutilsLecteur.calculerPosition(
                 videoView.getCurrentPosition(), decalageMs, duree);
         videoView.seekTo(position);
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        videoView.pause(); // Évite que le média joue quand on quitte l'écran
     }
 
     /**
@@ -154,7 +180,8 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     /**
-     * Empêche ou permet la mise en veille de l'écran pendant que l'écran du lecteur est affiché.
+     * Empêche ou permet la mise en veille de l'écran
+     * pendant que l'écran du lecteur est affiché.
      */
     private void basculerEcranAllume() {
         ecranAllume = !ecranAllume;
@@ -175,18 +202,11 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     /**
-     * Cherche le nom d'un média venant d'une autre application.
-     * Si le nom est introuvable, on utilise la fin de l'adresse.
+     * Met le média en pause quand l'utilisateur quitte l'écran.
      */
-    private String trouverNom(Uri uri) {
-        try (Cursor curseur = getContentResolver().query(
-                uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (curseur != null && curseur.moveToFirst()) {
-                return curseur.getString(0);
-            }
-        } catch (Exception e) {
-            // Pas de nom disponible : on utilise la solution de rechange
-        }
-        return uri.getLastPathSegment();
+    @Override
+    protected void onPause() {
+        super.onPause();
+        videoView.pause();
     }
 }

@@ -1,6 +1,5 @@
 package com.example.projet2;
 
-import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
 import android.database.Cursor;
@@ -11,12 +10,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Lit les vidéos et les audios du MediaStore.
+ * Lit les vidéos et les audios de l'appareil dans le MediaStore.
+ *
+ * @author Brandon-Lee Ouellet Daraiche
+ * @version 1.0
  */
 public class MediaRepository {
 
     /**
-     * Retourne la liste des vidéos de l'appareil.
+     * Retourne la liste des vidéos de l'appareil, triées par nom.
+     *
+     * @param context contexte utilisé pour accéder au MediaStore
+     * @return la liste des vidéos (vide s'il n'y en a pas)
      */
     public static List<Media> chargerVideos(Context context) {
         List<Media> liste = new ArrayList<>();
@@ -41,7 +46,11 @@ public class MediaRepository {
     }
 
     /**
-     * Retourne la liste des audios de l'appareil.
+     * Retourne la liste des audios de l'appareil, triés par nom.
+     * L'auteur et le titre sont null quand l'information est absente.
+     *
+     * @param context contexte utilisé pour accéder au MediaStore
+     * @return la liste des audios (vide s'il n'y en a pas)
      */
     public static List<Media> chargerAudios(Context context) {
         List<Media> liste = new ArrayList<>();
@@ -70,7 +79,11 @@ public class MediaRepository {
     }
 
     /**
-     * Android met "<unknown>" quand l'info est absente : on le remplace par null.
+     * Android écrit « &lt;unknown&gt; » quand une information est absente.
+     * Cette méthode remplace cette valeur par null.
+     *
+     * @param valeur valeur lue dans le MediaStore
+     * @return null si la valeur est absente ou inconnue, sinon la valeur elle-même
      */
     static String nettoyer(String valeur) {
         if (valeur == null || valeur.equals(MediaStore.UNKNOWN_STRING)) {
