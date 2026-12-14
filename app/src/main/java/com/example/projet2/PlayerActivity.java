@@ -1,8 +1,10 @@
 package com.example.projet2;
 
+import android.database.Cursor;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.TextView;
@@ -51,8 +53,12 @@ public class PlayerActivity extends AppCompatActivity {
         videoView = findViewById(R.id.video_view);
         uriMedia = getIntent().getData();
 
+        String nomMedia = getIntent().getStringExtra(EXTRA_TITRE);
+        if (nomMedia == null) {
+            nomMedia = trouverNom(uriMedia);
+        }
         TextView titre = findViewById(R.id.texte_titre);
-        titre.setText(getIntent().getStringExtra(EXTRA_TITRE));
+        titre.setText(nomMedia);
 
         findViewById(R.id.btn_retour).setOnClickListener(v -> finish());
         findViewById(R.id.btn_play_pause).setOnClickListener(v -> basculerPause());
@@ -166,5 +172,21 @@ public class PlayerActivity extends AppCompatActivity {
     private void afficherEtatBoutons() {
         btnRepeter.setText(repeter ? "🔁 Répéter : oui" : "🔁 Répéter : non");
         btnEcran.setText(ecranAllume ? "🔒 Écran allumé : oui" : "🔒 Écran allumé : non");
+    }
+
+    /**
+     * Cherche le nom d'un média venant d'une autre application.
+     * Si le nom est introuvable, on utilise la fin de l'adresse.
+     */
+    private String trouverNom(Uri uri) {
+        try (Cursor curseur = getContentResolver().query(
+                uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (curseur != null && curseur.moveToFirst()) {
+                return curseur.getString(0);
+            }
+        } catch (Exception e) {
+            // Pas de nom disponible : on utilise la solution de rechange
+        }
+        return uri.getLastPathSegment();
     }
 }
