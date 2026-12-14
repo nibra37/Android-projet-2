@@ -1,7 +1,10 @@
 package com.example.projet2;
 
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.TextView;
 import android.widget.VideoView;
 
@@ -11,6 +14,22 @@ import androidx.appcompat.app.AppCompatActivity;
  * Écran du lecteur : lit une vidéo ou un audio et offre les contrôles de base.
  */
 public class PlayerActivity extends AppCompatActivity {
+
+
+    /** Nom du fichier de réglages et clé de l'option de répétition. */
+    private static final String PREFS = "reglages";
+    private static final String CLE_REPETER = "repeter";
+
+    /** Vrai si le média doit recommencer quand il se termine. */
+    private boolean repeter;
+    /** Vrai si l'écran doit rester allumé pendant la lecture. */
+    private boolean ecranAllume = false;
+    /** Lecteur interne du VideoView (sert à activer la répétition). */
+    private MediaPlayer lecteur;
+
+    /** Boutons d'options (leur texte change selon l'état). */
+    private Button btnRepeter;
+    private Button btnEcran;
 
     /** Clé pour transmettre le titre du média à cette activité. */
     public static final String EXTRA_TITRE = "titre";
@@ -40,6 +59,21 @@ public class PlayerActivity extends AppCompatActivity {
         findViewById(R.id.btn_stop).setOnClickListener(v -> arreter());
         findViewById(R.id.btn_reculer).setOnClickListener(v -> deplacer(-SAUT_MS));
         findViewById(R.id.btn_avancer).setOnClickListener(v -> deplacer(SAUT_MS));
+
+        // Relire l'option de répétition sauvegardée
+        repeter = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(CLE_REPETER, false);
+
+// Appliquer la répétition à chaque nouveau média préparé
+        videoView.setOnPreparedListener(mp -> {
+            lecteur = mp;
+            mp.setLooping(repeter);
+        });
+
+        btnRepeter = findViewById(R.id.btn_repeter);
+        btnEcran = findViewById(R.id.btn_ecran);
+        btnRepeter.setOnClickListener(v -> basculerRepetition());
+        btnEcran.setOnClickListener(v -> basculerEcranAllume());
+        afficherEtatBoutons();
 
         lancerLecture();
     }
@@ -72,6 +106,7 @@ public class PlayerActivity extends AppCompatActivity {
      */
     private void arreter() {
         videoView.stopPlayback();
+        lecteur = null;   // <-- nouvelle ligne
         arrete = true;
     }
 
@@ -94,5 +129,42 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         videoView.pause(); // Évite que le média joue quand on quitte l'écran
+    }
+
+    /**
+     * Active ou désactive la répétition et sauvegarde le choix.
+     */
+    private void basculerRepetition() {
+        repeter = !repeter;
+        getSharedPreferences(PREFS, MODE_PRIVATE)
+                .edit()
+                .putBoolean(CLE_REPETER, repeter)
+                .apply();
+
+        if (lecteur != null) {
+            lecteur.setLooping(repeter);
+        }
+        afficherEtatBoutons();
+    }
+
+    /**
+     * Empêche ou permet la mise en veille de l'écran pendant que l'écran du lecteur est affiché.
+     */
+    private void basculerEcranAllume() {
+        ecranAllume = !ecranAllume;
+        if (ecranAllume) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+        afficherEtatBoutons();
+    }
+
+    /**
+     * Met à jour le texte des boutons d'options pour montrer leur état.
+     */
+    private void afficherEtatBoutons() {
+        btnRepeter.setText(repeter ? "🔁 Répéter : oui" : "🔁 Répéter : non");
+        btnEcran.setText(ecranAllume ? "🔒 Écran allumé : oui" : "🔒 Écran allumé : non");
     }
 }
