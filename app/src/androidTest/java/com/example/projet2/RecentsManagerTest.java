@@ -25,7 +25,7 @@ public class RecentsManagerTest {
     @Before
     public void preparer() {
         context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        // On repart d'une liste vide avant chaque test
+
         context.getSharedPreferences("recents", Context.MODE_PRIVATE).edit().clear().commit();
     }
 
@@ -61,8 +61,8 @@ public class RecentsManagerTest {
         List<Media> liste = RecentsManager.charger(context);
 
         assertEquals(10, liste.size());
-        assertEquals(12, liste.get(0).getId());   // le plus récent
-        assertEquals(3, liste.get(9).getId());    // les médias 1 et 2 ont été retirés
+        assertEquals(12, liste.get(0).getId());
+        assertEquals(3, liste.get(9).getId());
     }
 
 

@@ -76,7 +76,7 @@ public class Media {
 
     /**
      * Donne le texte à afficher dans les listes.
-     * Pour un audio : « auteur - titre » si les deux sont disponibles.
+     * Pour un audio  auteur ou titre  si les deux sont disponibles.
      * Sinon (audio incomplet ou vidéo) : le nom du fichier.
      *
      * @return le texte à afficher

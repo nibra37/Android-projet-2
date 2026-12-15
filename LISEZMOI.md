@@ -1,7 +1,7 @@
 LECTEUR MULTIMEDIA
 
 Créateur : Brandon-Lee Ouellet Daraiche
-Licence : MIT (voir le fichier LICENSE)
+
 
 DESCRIPTION
 Lecteur multimédia Android en Java. Trois onglets : Récents (les 10 derniers
@@ -17,3 +17,5 @@ COMPILATION ET EXECUTION
 
 Ou installer directement le fichier lecteur-multimedia.apk (à la racine du projet)
 sur un appareil Android.
+
+Licence : MIT (voir le fichier LICENSE)
